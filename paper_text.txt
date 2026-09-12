@@ -1,0 +1,2896 @@
+Renderer Converged Image-Based Measurements: A Verification
+Methodology for Synthetic Images in Uncertainty Quantification
+Lloyd Fletcher1 , Wiera Bielajewa2 , Joel Hirst1 ,
+1
+UK Atomic Energy Authority, UKAEA South Yorkshire, Rotherham, UK
+2
+UK Atomic Energy Authority, Culham Campus, Culham, UK
+
+Abstract
+Synthetic image rendering is being increasingly used to quantify systematic uncertainty in imagebased measurements, but the numerical error introduced by the renderer itself must be controlled
+if these simulations are to provide reliable uncertainty estimates. We formulate synthetic image
+rendering as a numerical convergence problem with two separate discretisation parameters: the
+texture resolution rtex , which controls representation of the underlying specimen pattern, and the
+pixel integration resolution rpx , which controls the numerical integration of the camera pixel response. Errors in either discretisation change the digitised images and propagate into the measured
+displacement field, potentially interacting with or concealing the intrinsic systematic error of the
+measurement. We formalise this through a Renderer to Measurement Convergence Principle comprising Renderer convergence, Digitised image equivalence and Measurement stability. Analytic
+reference renderers are developed for periodic grid textures and additive Gaussian and disk speckle
+models, allowing convergence of rpx and rtex to be assessed directly. We then propagate the remaining renderer error through the grid method and digital image correlation to extract the effect on
+the resulting displacement field. Our results show that rpx and rtex must be refined independently
+and that refinement of either parameter alone can converge to a finite but incorrect limiting image
+and displacement field. Smooth textures can achieve exact digitised equivalence, whereas sharp
+disk boundaries converge more slowly and may retain sparse 1 grey level (GL) errors at practical
+resolutions. For the cases we considered, simultaneous diagonal refinement with rpx = rtex provides robust convergence, with rpx = rtex ≈ 8 sufficient to reduce renderer induced displacement
+errors below approximately 10−3 px. In practical cases where analytic references are unavailable,
+we recommend diagonal self convergence against the next refinement level and direct assessment of
+convergence in the final measured quantity.
+Keywords: Synthetic image rendering, Image-based measurements, Measurement uncertainty.
+
+1
+
+Introduction
+
+1.1
+
+Background and motivation
+
+Image-based measurements such as digital image correlation (DIC) are seeing increasing use in high
+value engineering applications including aerospace [1], defence [2, 3], renewable energy [1, 4], nuclear
+fission [5] and fusion power technology [6–8]. These methods increasingly support not only conventional
+material testing, but also data-rich approaches such as Material Testing 2.0 (MT2.0) [9–11] and imagebased validation of component scale simulations [4, 8, 12]. For these applications, quantification of
+measurement uncertainty is essential if experimental data is to support risk informed engineering
+decisions on material behaviour and component performance.
+Measurement uncertainty contains both random and systematic contributions. Random errors can
+often be characterised statistically from repeated measurements, whereas systematic errors are substantially more difficult to identify experimentally because they persist across repeated observations.
+For image-based measurements systematic errors can arise from digitisation, finite spatial and temporal resolution, spatial and temporal integration, calibration, and the numerical procedures used to
+extract the measured field. Synthetic image rendering therefore provides a route for introducing controlled measurement perturbations and tracing their propagation through DIC, MT2.0 and simulation
+
+1
+
+validation workflows [8, 11, 13–16]. In this work we focus specifically on the use of image rendering simulations to characterise systematic measurement errors and their propagation into engineering
+quantities of interest.
+
+1.2
+
+Synthetic image generation and renderer bias
+
+Synthetic image rendering for uncertainty quantification in image-based measurements introduces
+two separate numerical discretisations. We denote rpx as the resolution used to approximate the
+numerical integration of the camera pixel response and rtex as the resolution used to represent the
+underlying specimen texture or pattern, which for DIC is typically a speckle pattern. For regularly
+sampled numerical methods these can be interpreted as the number of samples along one axis per
+final image pixel; for example, rpx = 4 corresponds to a 4 × 4 pixel integration rule and rtex = 2 to a
+texture containing 2 × 2 samples per final pixel. More generally, we use rpx and rtex as characteristic
+resolution parameters for these two discretisations to allow comparisons between techniques discussed
+in the literature. Under resolution of either of these discretisation parameters can introduce artificial
+bias into subsequent image-based measurements.
+Early approaches to characterise systematic errors in DIC used numerical rigid body shifting
+procedures on an already sampled image. Fourier shifting of experimental images was used by Schreier
+et al. [17] to avoid the additional interpolation bias introduced when generating sub-pixel translations.
+However, the source image remains fixed at the camera sampling resolution, effectively rtex = 1 for the
+subsequent numerical deformation, and spatial information already removed by the original optical
+and pixel response cannot be recovered. In addition to the Fourier shifting approach, Wang et al. [18]
+used a one dimensional analytic intensity field. This removes texture discretisation (rtex → ∞), but
+evaluated they evaluated this field only at integer pixel locations. The finite area pixel response
+was therefore omitted, corresponding to a fixed single sample representation of the sensor response
+(rpx = 1).
+Binning of experimental or numerically generated images provides a different route to systematic
+error analysis of DIC for the case of rigid body motion. Reu [19] acquired an image at ten times
+the final resolution and generated rigid translations in 0.1 px increments by changing the origin of
+averaged 10 × 10 pixel blocks. This gives an effective texture resolution of rtex ≈ 10 and an effective
+pixel response resolution of rpx ≈ 10. Unlike point sampled quadrature, the high resolution camera
+pixels already represent finite area sensor measurements, so their aggregation provides a particularly
+strong approximation to the final pixel response while avoiding grey level interpolation. However, both
+resolutions remain fixed and no independent continuum reference is available to establish whether this
+sampling is sufficiently resolved. These shifting and binning methods are valuable for controlled rigid
+body error studies, but do not readily generalise to the heterogeneous deformation fields required for
+material identification and component validation.
+More general deformation therefore requires reconstruction of the specimen texture between its
+discrete samples (i.e. sub-pixel interpolation) or to define the texture as an underlying continuous
+field. TexGen was developed for this purpose and has been used extensively for DIC systematic
+error studies [13,20–23]. It applies deformation in continuous coordinates to a procedural Perlin-noise
+texture before mapping onto the virtual sensor. However, Perlin noise itself is constructed from an
+underlying spatial lattice, so the texture retains a finite characteristic discretisation rtex . The analysed
+TexGen studies do not report this lattice resolution. They similarly state that supersampling is used
+to integrate the pixel response, but do not provide sufficient information to determine the quadrature
+rule or corresponding rpx . Consequently, both renderer discretisations are effectively unknown and
+convergence of TexGen cannot be independently established from the published information. These
+studies nevertheless established an important practical result: numerical image generation and DIC
+interpolation errors can interact, including favourable cancellation that may underestimate the intrinsic
+DIC bias.
+A related approach was developed by Rossi et al. [14] for heterogeneous deformation fields relevant
+to material model identification. An experimentally sampled reference texture was interpolated onto
+a higher resolution grid, deformed using an interpolated finite element displacement field, and subsequently averaged over sub-pixels to form the final image. This sub-pixel averaging essentially uses
+2
+
+rectangular quadrature for pixel integration. In this study, increasing the sub-pixel resolution reduced
+deformation error, with a rpx = 3 sub-pixel matrix reproducing the characteristic DIC translation error
+behaviour obtained using Fourier shifting and binning. However, the underlying experimental texture
+remained fixed: increasing the sub-pixel resolution refines rpx but only evaluates an interpolant of the
+same rtex = 1 source image. Convergence of the underlying texture representation was therefore not
+established.
+The most rigorous synthetic DIC image formation methodoloy is the Boolean model renderer of Sur
+et al. [15]. Here the specimen pattern is defined directly in continuous space (rtex → ∞), deformation
+is applied before image formation, and a Gaussian point spread function and sensor response are
+evaluated using controlled Monte-Carlo for pixel integration. The implementation and numerical
+parameters are openly available, making the remaining integration error explicit and reproducible.
+This approach subsequently formed the basis of the DIC Challenge 2.0 synthetic benchmark [24].
+However, the pixel response remains numerically integrated rather than referenced to an independently
+known analytic solution, and the residual renderer error was not isolated from the downstream DIC
+displacement error.
+Across the literature reviewed here, we therefore find no study that jointly verifies both renderer
+discretisations against an independent continuum reference. In particular, neither convergence of
+rpx to an analytic finite area pixel response nor systematic refinement of rtex against an analytic
+texture reference has been combined with propagation of the remaining image error into the measured
+displacement. Existing high fidelity methods are also principally formulated for two dimensional
+image deformation, whereas practical material model identification and component validation problems
+increasingly require arbitrary geometry and stereo imaging. What is therefore required is a general
+verification framework that uses analytic cases where available to establish how rpx and rtex should
+be refined, validates practical self convergence criteria where analytic solutions are unavailable, and
+determines the resolution required for renderer induced bias to become negligible in the subsequent
+measurement and uncertainty assessment.
+
+1.3
+
+Contributions of this work
+
+In this paper we form synthetic image generation as a numerical verification problem and introduce
+the Renderer to Measurement Convergence Principle: renderer refinement should be assessed with the
+convergence of the image and by the effect of any remaining image error on the extracted measurement.
+We develop independent analytic image formation references for periodic grids and additive speckle
+patterns which we analyse with the grid method and DIC to separate the renderer bias from the
+underlying measurement bias. The main contributions of this work are:
+• We formulate synthetic image generation as a render to measurement convergence problem,
+separating convergence of the renderer discretisation from convergence of the downstream measurement uncertainty.
+• We show that camera pixel integration discretisation rpx and texture discretisation rtex are
+separate convergence requirements, and that refining only one can converge to an incorrect
+limiting image and measurement.
+• We demonstrate that input texture resolution of rt ex = 1 as well as texture digitisation (as
+is typical when using experimental images) impose an irreducible convergence floor, showing
+that high resolution pixel integration cannot reconstruct spatial or intensity details lost during
+acquisition of the original image.
+• We introduce analytic reference renders for eggbox grids and additive speckle models that have
+a a continuous texture (rtex → ∞) and analytic pixel integral (rpx → ∞). This allows us to
+isolate renderer induced image and displacement errors from the intrinsic systematic error of the
+measurement algorithm.
+
+3
+
+• We demonstrate that conventional rigid body DIC bias tests can conceal renderer error while
+replicating the S-shaped interpolation bias curve. This renderer bias can be on the same order
+of magnitude as the interpolation bias itself.
+• We establish practical guidance based on diagonal refinement of renderer discretisations (rpx =
+rtex ), self convergence where analytic references are unavailable, and direct verification of convergence in measurement space.
+All codes developed in this work are openly available at [25] to allow reproducibility of our analysis.
+We also use the open source Riley software rasteriser [26, 27] as the practical renderer because it
+provides explicit control of texture and pixel integration resolution, supports both analytic and sampled
+textures, and includes general camera, distortion and point spread function models. We focus here
+on two dimensional analytic cases, where independent reference solutions can be constructed and the
+existing literature is deepest. As part of this work we developed Python bindings for Riley through
+Cython such that researchers do not need access to a Zig compiler to reproduce our analysis or to
+use Riley for their own synthetic rendering studies. Riley also supports three dimensional surface
+rendering and stereo imaging, allowing us to extend this framework to practical material identification
+and component validation experiments in future work.
+The remainder of the paper defines the continuous and finite image formation problems and the
+Renderer to Measurement Convergence Principle, assesses pixel integration and texture convergence
+against analytic grid and speckle references, and finally quantifies how residual renderer error propagates into grid method and DIC displacement measurements.
+
+2
+
+Problem definition & numerical framework
+
+2.1
+
+Continuous image rendering model
+
+We first define the ideal, continuous image formation model before introducing a finite renderer with
+discretisation parameters. Let Ω ⊂ R2 be the coordinate domain on which the continuous texture
+and prescribed physical fields are defined. For the 2D cases in this paper, Ω can be interpreted
+directly as a planar material or texture domain. For a 3D surface rendering problem, Ω can instead
+be interpreted as a two dimensional surface or texture coordinate parametrisation of the body. The
+scalar or multichannel texture field is the map
+T : Ω → Rnc .
+
+(1)
+
+The domain Ω is 2D, but the range has nc dimensions because the texture can return a scalar grey
+level (nc = 1), a colour in red–green–blue format (nc = 3), or a more general multispectral signal.
+Now let
+a⋆ : Ω → Rna
+(2)
+be the prescribed set of physical fields encoded in the images. The dimension na depends on the
+application. For DIC, a⋆ will be a displacement field. For infrared thermography, it could contain
+a surface temperature field. For a coupled synthetic experiment, it could contain both displacement
+and temperature. The important point is that the image formation model is not DIC specific: it only
+requires a well defined set of fields from which the images can be generated.
+Let C denote the chosen camera and image formation model. This may include projection, lens distortion, visibility, illumination assumptions, and the effective pixel response or point spread function.
+We note here that digitisation is introduced separately below. Once a⋆ and C have been fixed, they
+define a sampling map for each image. For image index i ∈ {0, 1}, i = 0 denotes the reference image
+and i = 1 denotes the image encoding the change in the prescribed fields relative to the reference
+state. We write this sampling map as
+si : ΩI → Ω,
+
+x 7→ si (x).
+
+(3)
+
+Here ΩI ⊂ R2 is the projected two dimensional image plane domain and x ∈ ΩI is a continuous image
+plane coordinate. The map si returns the coordinate in Ω observed at that image plane coordinate.
+4
+
+In a 2D case with orthographic projection and no distortion, this mapping is simple. In a 3D
+rendered case, it represents the surface parametrisation, deformation, camera projection, distortion,
+and visibility required to determine which point on the textured surface is observed by the sensor
+coordinate x. The dependence of si on the fixed quantities a⋆ and C is noted here, but not carried
+through the notation because these quantities remain fixed for a given image formation problem. The
+information flow for a single continuous image plane coordinate is therefore
+x → si (x) → T (si (x)) .
+
+(4)
+
+To resolve an image using the camera model C, we must integrate the signal reaching each individual
+pixel on the sensor. We represent a camera pixel by a normalised effective response kernel KC ,
+Z
+KC (ξ) ≥ 0,
+KC (ξ) dξ = 1,
+(5)
+R2
+
+where ξ is an offset in the projected image plane. For pixel index p, let xp be the projected two
+dimensional image coordinate associated with that pixel, usually its centre. The support of the
+response kernel for pixel p is the set of image plane points xp + ξ for which KC (ξ) is non-zero or nonnegligible. For a box pixel, this support is the square pixel footprint centred at xp . For a Gaussian
+point spread function, the support is formally all of R2 , although in practice the kernel is truncated
+once the remaining weight is negligible.
+We can now define the ideal continuous image formation operator R∞ , which produces the floating
+point image pair I∞ :
+I∞ = (I0,∞ , I1,∞ ) = R∞ (T, a⋆ , C) .
+(6)
+Here Ii,∞ is the ideal floating point image for image index i. The operator R∞ denotes the exact
+image formation model for the stated texture, physical fields, and camera model. It does not imply
+that every physical process occurring in a real imaging system has been included. Rather, it is the
+exact continuous problem corresponding to the stated model and its intended context of use.
+For image i and pixel p, the exact pre-digitisation, pixel integrated channel value is
+Z
+Ii,∞ [p] =
+KC (ξ) T (si (xp + ξ)) dξ.
+(7)
+R2
+
+Throughout this section, parentheses denote evaluation of a continuous function, as in KC (ξ) or si (x).
+Square brackets denote indexing into a discrete image array, so Ii,∞ [p] is the value stored at pixel
+index p in the ideal image Ii,∞ . This distinction is useful because the stored pixel value is an integral
+over the response kernel around xp , rather than a point sample taken only at xp .
+It is important to distinguish the image formation model from the numerical discretisation of
+that model. A box pixel response, Gaussian point spread function, box plus Gaussian response, and
+measured camera point spread function are different image models. Changing KC changes the limiting
+image pair I∞ . Once KC and the remainder of C are fixed, the numerical problem is to approximate
+that stated continuous image formation model using a finite renderer.
+
+2.2
+
+Finite image rendering model
+
+We now introduce the finite rendering model, which is a discrete approximation of the continuous image
+formation model. A discrete renderer is denoted by Rh , where h collects the renderer discretisation
+and algorithmic settings. The notation h → 0 is used as shorthand for systematic refinement of the
+numerical renderer, analogous to a mesh refinement study or a combination of convergence studies in
+finite element analysis. Where h contains categorical algorithmic choices, these choices are held fixed
+while the associated numerical resolutions are refined. The finite floating point image pair produced
+by the renderer is
+Ih = (I0,h , I1,h ) = Rh (T, a⋆ , C) .
+(8)
+Here Ii,h is the finite floating point image for image index i, and Ih is the corresponding finite image
+pair.
+5
+
+Let Th denote the finite texture representation evaluated by the renderer. For a sampled texture,
+Th is the reconstructed texture obtained from the renderer texture resolution, reconstruction kernel,
+and kernel evaluation back-end. For an analytic texture, Th is the exact texture field. For image i and
+pixel p, let ξq and wq be the quadrature offsets and weights used by the renderer to approximate the
+pixel response integral. The finite rendered pixel value stored at index p is
+Ii,h [p] =
+
+Nq
+X
+
+wq Th (si (xp + ξq )) .
+
+(9)
+
+q=1
+
+This mirrors the ideal pixel integral in Equation (7), but the continuous integral is replaced by a finite
+weighted sum and the continuous texture may be replaced by a reconstructed finite texture.
+Up to this point, we have considered the floating point image pairs produced by the image formation
+model. In practice, camera images are digitised. For a digitised camera model, let Qb be the b-bit
+quantisation operator
+
+
+
+I − Imin
+Qb (I) = clip[0,2b −1] round (2b − 1)
+(10)
+Imax − Imin
+where Imin and Imax define the lower and upper bounds of the floating point intensity range mapped
+onto the available digital grey levels. Values below Imin or above Imax are therefore clipped to the
+minimum or maximum representable output value, respectively. We reserve J for digitised images to
+distinguish them from the floating point images I. The finite and ideal digitised images are
+Ji,h,b = Qb (Ii,h ) ,
+
+Ji,∞,b = Qb (Ii,∞ ) ,
+
+(11)
+
+J∞,b = (J0,∞,b , J1,∞,b ) .
+
+(12)
+
+and the corresponding digitised image pairs are
+Jh,b = (J0,h,b , J1,h,b ) ,
+
+This digitised form is important because in practice image-based measurements are performed on
+digitised images, rather than on floating point fields. When analysing convergence of the finite image
+formation model, we are therefore interested in the convergence or equivalence of the digitised images
+that are subsequently used by the measurement analysis software.
+
+2.3
+
+Discrete renderer parametrisation
+
+The previous subsection defined a generic finite image formation operator. We now specify the renderer
+parameters varied in the present study using the Riley rasteriser. We write the renderer discretisation
+settings as
+h = (hpx , htex ; κtex , ηeval ) .
+(13)
+Here hpx denotes the discretisation used to approximate the pixel response integral for the chosen
+kernel KC . The symbol htex denotes the per axis texel spacing, κtex denotes the texture reconstruction
+kernel, and ηeval denotes the texture kernel evaluation back-end. The semicolon separates numerical
+refinement parameters from categorical algorithmic choices. Consequently, h → 0 denotes refinement
+of hpx and htex while the selected reconstruction kernel and back-end are held fixed. Comparisons
+between categorical choices are treated as separate convergence or equivalence studies.
+For the 2D orthographic cases considered in this paper, texture resolution is most clearly reported
+relative to the final camera pixel size. Let hcam be the size of one camera pixel expressed in the same
+texture or surface coordinate system as the texture, and htex is the texel spacing in that coordinate
+system. The per-axis texture resolution is
+rtex =
+
+hcam
+.
+htex
+
+(14)
+
+Thus, rtex = 128 means that the texture contains 128 texels across the width of a single camera pixel.
+For the isotropic 2D cases considered here, rtex = rtex,x = rtex,y . In stereo measurement this ratio is
+6
+
+generally not constant over the field of view because the projected magnification varies with geometry
+and camera viewpoint. That complication is deferred to a later stereo study.
+In Riley, all point spread functions are evaluated by sub-sampling the pixel response integral.
+We therefore describe pixel integration resolution using rpx , the number of sub-pixel samples per final
+camera pixel along one axis. We define the per-axis pixel integration resolution as
+rpx =
+
+hcam
+.
+hpx
+
+(15)
+
+Therefore, rpx = 2 corresponds to a 2 × 2 integration grid, giving 4 samples per final camera pixel
+for the two dimensional box-pixel response. The remaining contents of h for the discrete renderer
+depend on the chosen response kernel KC . For example, a Gaussian kernel also requires choices such
+as the truncation radius and the way in which the sub-pixel samples are weighted. The uniform box
+pixel model is therefore not a separate integration concept; it is the special case in which the response
+kernel is uniform over one pixel and zero outside it. In this work we focus on the uniform box pixel
+kernel and leave investigation of camera model form for a separate study.
+In Riley, the texture reconstruction kernel κtex is a categorical renderer choice. The kernels
+considered in this study are linear, cubic Catmull–Rom, and cubic B-spline because this gives a
+range of interpolation characteristics including interpolating and smoothing behaviour. Riley also
+supports additional texture sampling kernels including: nearest neighbour, cubic Mitchell–Netravali,
+Lanczos-2, Lanczos-3, and quintic B-spline reconstruction. We leave analysis of these additional
+texture reconstruction kernels for future work noting here that we hypothesise that as rtex is refined
+all texture reconstruction kernels should approach the same limiting image.
+The evaluation back-end ηeval is an implementation choice rather than a different image formation
+model. Riley supports direct mathematical evaluation of texture reconstruction kernels using Horner
+polynomial forms where appropriate, and lookup table evaluation with and without linear interpolation
+between table entries. In this work we focus on direct mathematical evaluation to isolate this parameter
+from the convergence studies.
+Other renderer tolerances, such as non-linear inverse mapping tolerances and visibility tolerances,
+are not varied in the present convergence study. They are fixed in a previously verified high accuracy
+regime, as described in our previous work [26]. This keeps the present study focused on the image
+formation terms most directly coupled to image measurement error: pixel response integration rpx ,
+texture resolution rtex , and texture reconstruction kernel κtex .
+
+2.4
+
+General image measurement operator
+
+Let Mϕ denote an image measurement operator with fixed processing settings ϕ. The operator acts
+on an image or image pair and returns a measured quantity,
+yh,ϕ = Mϕ (Ih ) ,
+
+y∞,ϕ = Mϕ (I∞ ) .
+
+(16)
+
+The measured quantity y depends on the application. It may be a displacement field, temperature
+field, strain field, crack tip parameter, calibration parameter, or any other quantity inferred from one
+or more images. The symbol ϕ collects the fixed processing choices for the measurement algorithm.
+For digitised images, the same measurement operator is applied to Jh,b and J∞,b :
+yh,ϕ,b = Mϕ (Jh,b ) ,
+
+y∞,ϕ,b = Mϕ (J∞,b ) .
+
+(17)
+
+For a fixed deterministic measurement operator, identical digitised input images must produce identical
+measured outputs:
+Jh,b = J∞,b =⇒ yh,ϕ,b = y∞,ϕ,b .
+(18)
+This exact implication does not require the measurement operator to be continuous or locally stable
+because the two inputs are identical. It provides the basis for the Digitised Measurement Equivalence
+criterion introduced below.
+
+7
+
+When a an exact truth is available for the measured quantity, we denote it by y ⋆ . We can then
+write the total finite renderer measurement error as
+etot (h, ϕ) = yh,ϕ − y ⋆ .
+
+(19)
+
+Adding and subtracting the measurement obtained from the ideal image pair separates the measurement method error for the stated image formation model from the contribution introduced by the
+finite renderer:
+yh,ϕ − y ⋆ =
+
+(y∞,ϕ − y ⋆ )
+|
+{z
+}
+
++
+
+measurement error for ideal images
+
+(yh,ϕ − y∞,ϕ )
+|
+{z
+}
+
+.
+
+(20)
+
+finite renderer contribution
+
+The first term is the error of the measurement method for the chosen image formation model, which we
+would like to characterise. The second term is the change in the measured output caused by replacing
+the ideal image formation model with a finite renderer, which we would like to minimise or remove.
+At finite renderer resolution, the renderer contribution and the systematic error of the measurement
+operator need not be independent. The finite renderer can perturb features, correlation surfaces,
+thresholds, optimisation paths, or other internal quantities used by the measurement algorithm. We
+therefore treat the second term in Equation (20) as a coupled renderer to measurement perturbation,
+rather than assuming that it is an independent additive bias.
+
+2.5
+
+Renderer to measurement convergence principle
+
+We now state the Renderer to Measurement Convergence Principle using the finite rendering model as
+the basis. We use the term principle deliberately. We are not proposing that every discrete renderer
+must converge, or that every deterministic image measurement operator must respond continuously to
+an arbitrarily small image perturbation. Instead, the principle provides the logical structure needed
+to separate and test the numerical assumptions underlying a synthetic image measurement study.
+Fix a texture T , prescribed physical fields a⋆ , an image formation model C, and a measurement
+operator Mϕ . The ideal and finite image pairs are
+I∞ = R∞ (T, a⋆ , C) ,
+
+Ih = Rh (T, a⋆ , C) .
+
+(21)
+
+The first requirement is Renderer convergence. For a chosen image space norm ∥·∥I , the finite renderer
+must satisfy
+∥Ih − I∞ ∥I → 0
+as
+h → 0.
+(22)
+This convergence is not guaranteed merely by reducing a nominal resolution parameter. The renderer
+discretisations must form a consistent approximation of the stated continuous image formation model,
+and all error dominating numerical parameters must be refined or otherwise controlled. Establishing
+this requirement is the renderer verification problem considered in this paper.
+The next requirement is Measurement stability. In the strict mathematical sense, this corresponds
+to continuity of the measurement operator at the limiting image pair: sufficiently small perturbations
+to the image must produce arbitrarily small changes in the measured output. Formally, for output
+measurement norm ∥ · ∥Y , continuity at I∞ means that for every ϵ > 0 there exists a δ > 0 such that
+∥I − I∞ ∥I < δ
+
+=⇒
+
+∥Mϕ (I) − Mϕ (I∞ )∥Y < ϵ.
+
+(23)
+
+In other words, for any chosen tolerance on the measured quantity, there must exist a sufficiently small
+image perturbation below which that tolerance is satisfied. In practical image-based measurement
+studies we do not generally attempt to prove continuity of Mϕ formally. Instead, we assess whether the
+finite renderer perturbations considered produce changes in the measured quantity that are sufficiently
+small for the intended engineering purpose. This provides the practical interpretation of Measurement
+stability used throughout this work. Under the renderer convergence requirement and the formal
+continuity condition above,
+Mϕ (Ih ) → Mϕ (I∞ ) ,
+(24)
+8
+
+or equivalently
+yh,ϕ → y∞,ϕ .
+
+(25)
+
+The finite renderer contribution in Equation (20) then tends to zero and the limiting error is the
+measurement method error associated with the stated image formation model and fixed measurement
+settings. The stability condition is important because determinism alone does not guarantee measurement convergence. A deterministic algorithm may contain thresholds, branch changes, feature
+detection decisions, competing local optima, or convergence failure criteria. An arbitrarily small image perturbation can therefore produce a finite change in the measured output when the limiting
+image lies close to one of these discontinuities. In this paper, renderer convergence and measurement
+stability are assessed empirically for the image formation problems and measurement operators under
+consideration.
+Digitisation requires separate consideration because the quantisation operator Qb is itself discontinuous at grey level thresholds. In practice, the ideal image pair is often replaced by a verified
+reference image pair Iref produced either analytically or using an independently converged numerical
+method. Its digitised form is
+Jref,b = Qb (Iref ) .
+(26)
+We define the Digitised image equivalence criterion as
+Jh,b = Jref,b
+
+=⇒
+
+Mϕ (Jh,b ) = Mϕ (Jref,b ) .
+
+(27)
+
+For a fixed deterministic measurement operator, this implication is exact and does not require a
+measurement stability assumption. Where an analytic solution for the continuous image formation
+model is available, we take Jref = J∞ , so agreement of the digitised images directly establishes
+equivalence with the stated continuous measurement model. Where no analytic image is available,
+Jref must instead be obtained from an independently verified or numerically converged reference. In
+that case, the scientific and numerical burden lies first in demonstrating that Jref is a sufficiently
+accurate approximation to J∞ , and then in establishing whether the practical renderer reaches the
+same digitised image pair.
+The Renderer to Measurement Convergence Principle therefore has three criteria:
+1. Digitised image equivalence: where possible, demonstrate exact digitised image equivalence,
+which guarantees exact equivalence of the outputs from any fixed deterministic image measurement operator;
+2. Renderer convergence: establish convergence of the finite renderer towards the continuous
+image formation model;
+3. Measurement stability: where exact digitised image equivalence is not achieved, assess
+whether the selected measurement operator is sufficiently stable to the remaining image perturbations over the problem of interest.
+Where Digitised image equivalence is achieved, Measurement stability follows automatically for
+any fixed deterministic image measurement operator, because identical digitised input images must
+produce identical measured outputs. Renderer convergence and Measurement stability therefore only
+require separate assessment where Digitised image equivalence cannot be achieved.
+
+2.6
+
+Convergence metrics
+
+In order to assess the criteria of the Renderer-to-Measurement Convergence Principle, we use a series
+of error metrics applied to the digitised image and to the extracted measurement. For a digitised
+image, we define the root mean square error (RMSE) of a finite render relative to the corresponding
+reference image as
+
+1/2
+Npx
+X
+1
+eb (h) = 
+(Jh,b [p] − Jref,b [p])2  ,
+(28)
+Npx
+p=1
+
+9
+
+where Npx is the number of pixels included in the image comparison, Jh,b [p] is the digitised grey
+level at pixel p from the finite render, and Jref,b [p] is the corresponding value from the reference
+render. Reference and deformed images are analysed separately using the same metric. We express
+the digitised image RMSE and other digitised image error metrics in grey levels based on the output
+image digitisation, using the shorthand GL for grey level units.
+For the extracted measurement, we define the renderer induced change relative to the measurement
+obtained from the reference image as
+∆yh (x) = yh (x) − yref (x),
+
+(29)
+
+where yh and yref are obtained using identical measurement settings. For the displacement measurements considered in this work, y = u and therefore
+∆uh = uh − uref .
+
+(30)
+
+We summarise the renderer-induced displacement difference using the RMSE over the common valid
+measurement region,
+
+1/2
+Nu
+X
+1
+eu (h) = 
+∥uh,j − uref,j ∥2  ,
+(31)
+Nu
+j=1
+
+where Nu is the number of valid measurement locations included in the comparison. This quantity
+isolates the change in the recovered displacement caused by the finite renderer from the intrinsic
+systematic error of the measurement method.
+The three numerical experiments presented in the following sections are designed to test progressively stronger parts of the Renderer to Measurement Convergence Principle. In Experiment 1, analytic
+grid textures and analytic finite area pixel integrals are used to assess Renderer convergence and Digitised image equivalence while independently refining rpx and rtex . Experiment 2 repeats this analysis
+for smooth Gaussian and discontinuous disk speckle models to test whether the same convergence
+behaviour persists for textures with different spatial structure and regularity. Finally, Experiment 3
+propagates the remaining renderer error into displacement fields recovered using the grid method and
+DIC. This allows Measurement stability to be assessed directly and provides practical self convergence
+criteria for cases where exact digitised image equivalence or an analytic image reference is unavailable.
+
+3
+
+Numerical Experiment 1: Grid Image Convergence
+
+3.1
+
+Method: Analytic Grid Rendering
+
+We first consider a periodic grid because both the continuous texture and its finite area pixel response
+can be evaluated analytically under affine deformation. The same images can subsequently be processed using the grid method, allowing image space convergence to be related directly to displacement
+measurement convergence. We use the two dimensional eggbox intensity field
+T (x, y) = I0 +
+
+γ
+(1 + cos(kx)) (1 + cos(ky)) − γ,
+2
+
+k=
+
+2π
+,
+p
+
+(32)
+
+where I0 is the mean intensity, γ is the contrast and p is the grid period. Images rendered are 32 × 32
+pixels to allow for extreme refinement of rpx and rtex with p = 5 pixels, I0 = 0.5 and γ = 0.4.
+We generate reference and deformed images for rigid body and affine displacement fields with
+amplitudes from 0 to 1 pixel in increments of 0.1 pixel. The displacement is represented on a single
+quadratic nine node quadrilateral finite element, and the inverse mapping from image to reference
+coordinates is solved using a two dimensional orthographic implementation of the Newton solver used
+in Riley. For rigid and affine deformation the coordinate mapping is affine within each pixel, allowing
+the eggbox field to be expressed as a finite sum of sinusoidal plane waves with closed form integrals
+over the rectangular pixel footprint. We use this solution as the analytic image reference.
+We implemented the analytic reference in the independent two dimensional Grid2d renderer. This
+evaluates the eggbox field directly as an analytic function, corresponding to rtex → ∞, and supports
+10
+
+both exact rectangular pixel integration with rpx → ∞, regular rectangular sub-sampling and Gaussian
+quadrature. We first isolate pixel integration convergence by evaluating the same analytic function
+shader in Grid2D and Riley, refining in powers of 2: rpx ∈ {1, 2, 4, 8, ..., 512}. The resulting images
+are compared with the analytically integrated reference with rpx → ∞.
+We then introduce texture discretisation by sampling the analytic eggbox field onto regular textures generated using Grid2D. These textures were rendered with the texture shader Riley texture
+shader using a linear, cubic Catmull–rom and cubic b-spline reconstruction kernel. We evaluate all
+combinations of pixel integral and texture sampling discretisation: rtex , rpx ∈ {1, 2, 4, 8, ..., 512},. This
+allows refinement of the texture representation and pixel integration to be studied independently and
+simultaneously against the same analytic reference.
+To separate texture discretisation from texture digitisation, we analyse both floating point and
+quantised input textures with Riley. The first set uses double precision floating point texture values
+with final rendered images digitised to either 8 or 12 bits. We then repeat the analysis using textures
+quantised before rendering to the same precision as the final image, giving matched 8 bit input/8 bit
+output and 12 bit input/12 bit output cases. Input quantisation is therefore applied to the sampled
+texture before interpolation, while output digitisation is applied after pixel integration.
+For every case we calculate the digitised image RMSE defined in Equation (28) relative to the
+analytically integrated reference image after applying the same output digitisation. The 8 and 12 bit
+cases represent common machine vision image precisions and allow us to determine both the refinement
+required for digitised image convergence and the influence of prior texture quantisation.
+
+3.2
+
+Results and Discussion
+
+We first analyse the digitised image RMSE and maximum digitised error for eggbox function shaders
+rendered with Grid2D and Riley in Figure 1. For the rigid and affine cases, Figure 1(b),(e) and
+(c),(f) show the results at 0.3 px deformation, which is representative of the deformation sweep.
+All cases converge to zero digitised error over the range of rpx considered. For the smooth eggbox
+texture, Gaussian quadrature converges rapidly and achieves zero digitised error by rpx = 4 for both
+8 and 12 bit output images. Rectangular quadrature implemented independently in Grid2D and
+Riley gives identical results, providing a useful consistency check between the two renderers. The
+refinement required to reach zero digitised error is higher for affine than rigid deformation, particularly
+for rectangular quadrature. This demonstrates that, for rtex → ∞, both Renderer convergence and
+Digitised image equivalence are achieved and therefore Measurement stability is guaranteed for any
+fixed deterministic image measurement operator.
+Exact digitised equivalence may not be necessary for every practical render to measurement application, so we also consider the residual error before this limit is reached. For the rigid and affine
+cases, an image RMSE below approximately 1 GL coincides with a maximum digitised error of 1 GL.
+We observe the same behaviour for all smooth textures considered in this work. For a fixed output
+bit depth, the refinement at which the RMSE falls below 1 GL is also similar for rigid and affine
+deformation, in contrast to the substantially different refinement sometimes required to reach zero
+digitised error. In Section 5 we examine how residual errors of this magnitude propagate into the
+recovered displacement. From this point we focus on 12 bit output images, which provide the more
+demanding convergence case and are representative of high bit depth machine vision imaging. The
+same qualitative trends were observed for 8 bit output throughout the remaining experiments. We
+now introduce a finite texture discretisation for the eggbox field.
+The digitised image RMSE for cubic Catmull–Rom texture reconstruction is shown in Figure 2 as
+a function of both rtex and rpx . With double precision floating point input textures, the undeformed,
+rigid and affine cases converge to zero digitised error as both rpx and rtex are refined. In contrast,
+digitised input textures exhibit a non-zero error floor for rigid and affine deformation because the
+sub-pixel texture reconstruction is acting on already quantised values. This floor is absent in the
+undeformed case because no sub-pixel reconstruction is required and Catmull–Rom interpolation reproduces the sampled texel values directly. A strong resonance is observed near rpx = rtex , where
+favourable cancellation between texture reconstruction and pixel integration error produces a local
+reduction in RMSE. Beyond this point, increasing rpx at fixed rtex causes the error to increase before
+11
+
+1
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64 256
+128 512
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64 256
+128 512
+
+1
+0.1
+0
+
+1
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64 256
+128 512
+
+Pixel samples (rpx )
+
+Pixel samples (rpx )
+
+(d) Undeformed
+
+(e) Rigid 0.3px
+
+(f) Affine 0.3px
+
+10
+1
+
+1
+
+1
+
+10
+
+Pixel samples (rpx )
+100
+
+0.1
+0
+
+1
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64 256
+128 512
+
+100
+
+Pixel samples (rpx )
+
+Grid2D Gauss, 8-bit
+Grid2D Gauss, 12-bit
+
+10
+1
+0.1
+0
+
+1
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64 256
+128 512
+
+Pixel samples (rpx )
+
+Grid2D Rect, 8-bit
+Grid2D Rect, 12-bit
+
+Max. digitised err. [GL]
+
+1
+
+10
+
+0.1
+0
+
+(c) Affine 0.3px
+Image RMSE [GL]
+
+Image RMSE [GL]
+
+10
+
+0.1
+0
+
+(b) Rigid 0.3px
+
+Max. digitised err. [GL]
+
+Max. digitised err. [GL]
+
+Image RMSE [GL]
+
+(a) Undeformed
+
+100
+10
+1
+0.1
+0
+
+1
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64 256
+128 512
+
+Pixel samples (rpx )
+Riley Rect, 8-bit
+Riley Rect, 12-bit
+
+Figure 1: Digitised image RMSE (top) and maximum digitised error (bottom) convergence of the
+eggbox function shaders for numerical integration with Grid2D and Riley. All panels use the analytic
+image reference.
+approaching the limiting error associated with the fixed texture representation. This is particularly
+important for rtex = 1, which is representative of using an experimental image directly as a texture:
+refining rpx alone does not converge to the analytic reference and leaves a substantial residual grey
+level error. The converse is also true when rpx = 1 and only rtex is refined. Refinement of either
+discretisation in isolation is therefore insufficient. In contrast, simultaneous diagonal refinement with
+rpx = rtex can satisfy both Renderer convergence and Digitised image equivalence for floating point
+input textures. For quantised input textures, Renderer convergence is still obtained but the solution
+approaches a finite error floor imposed by the texture digitisation.
+We therefore analyse diagonal refinement, rpx = rtex , for all texture reconstruction functions in
+Figure 3. Results are shown both against the analytic reference and using successive self convergence against the next refinement level, (2rpx , 2rtex ). The latter is important for practical rendering
+problems where no analytic image reference is available. For double precision input textures, linear and cubic Catmull–Rom reconstruction achieve both Renderer convergence and Digitised image
+equivalence for all deformation cases. The cubic b-spline behaves differently: for affine deformation it
+approaches a small non-zero RMSE floor below 0.1 GL because the implementation is smoothing and
+non-interpolating. Thus, for the smooth texture considered here, interpolating reconstruction of floating point textures can recover the analytic digitised image, whereas smoothing texture reconstruction
+can converge to a different limiting image.
+The self convergence results track the point at which the error against the analytic reference
+stabilises, particularly for floating point input textures. For quantised input textures, the self convergence metric shows small oscillations below approximately 0.1 GL around the finite floor imposed by
+input digitisation. The practical conclusion is that diagonal self convergence provides a useful proxy
+for Renderer convergence where an analytic reference is unavailable, but it cannot by itself establish
+
+12
+
+Image RMSE [GL]
+
+10
+1
+
+1
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64 256
+128 512
+
+10
+1
+
+1
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64 256
+128 512
+
+Affine 0.3px
+
+100
+10
+1
+0.1
+0
+
+1
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64 256
+128 512
+
+Pixel samples (rpx )
+
+Pixel samples (rpx )
+
+Pixel samples (rpx )
+
+(d) In: u12, Out: u12
+
+(e) In: u12, Out: u12
+
+(f) In: u12, Out: u12
+
+Undeformed
+
+Rigid 0.3px
+
+10
+1
+
+1
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64 256
+128 512
+
+100
+10
+1
+0.1
+0
+
+Pixel samples (rpx )
+rtex =1
+rtex =2
+
+Image RMSE [GL]
+
+100
+
+0.1
+0
+
+Rigid 0.3px
+
+100
+
+0.1
+0
+
+(c) In: f64, Out: u12
+Image RMSE [GL]
+
+Undeformed
+
+100
+
+0.1
+0
+
+(b) In: f64, Out: u12
+
+Image RMSE [GL]
+
+Image RMSE [GL]
+
+Image RMSE [GL]
+
+(a) In: f64, Out: u12
+
+1
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64 256
+128 512
+
+Pixel samples (rpx )
+rtex =4
+rtex =8
+
+rtex =16
+rtex =32
+
+rtex =64
+rtex =128
+
+Affine 0.3px
+
+100
+10
+1
+0.1
+0
+
+1
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64 256
+128 512
+
+Pixel samples (rpx )
+rtex =256
+rtex =512
+
+Figure 2: Digitised image RMSE convergence for Riley texture renders using a Catmull–Rom interpolant with output at 12 bits. f64 represents a double precision floating point value and u12 is an
+unsigned 12 bit integer. All panels use the analytic image reference.
+Digitised image equivalence. In the cases where exact equivalence is not reached, the residual RMSE
+floor remains below approximately 0.1 GL for floating point input textures and below approximately
+0.25 GL for quantised input textures.
+In this section we have demonstrated the conditions for which Renderer convergence and Digitised
+image equivalence hold for smooth eggbox grid textures against an analytic render. In the following
+section we perform the same investigation for two different speckle models.
+
+4
+
+Numerical Experiment 2: Speckle Image Convergence
+
+4.1
+
+Method: Additive Speckle Rendering
+
+We next consider two analytic speckle models representative of the patterns used for DIC: additive
+disks and additive Gaussian blobs. These models sacrifice some physical realism to retain an analytically evaluated pixel response. In particular, overlapping speckles are additive and may saturate,
+which can artificially reduce renderer error within clipped regions. However, the gradients and intensity transitions surrounding the speckles are retained which encode the principal information used by
+DIC. Comparison with the non-saturating eggbox case in Section 3 allows us to assess whether this
+changes the observed convergence behaviour.
+We define the continuous additive speckle texture field as the sum of Ns unit amplitude speckle
+primitives,
+
+Ns
+1[∥r∥ ≤ R] ,
+disk,
+X
+T (x) =
+S(x − ci ),
+S(r) =
+(33)
+
+exp −∥r∥2 /2σ 2 , Gaussian,
+i=1
+
+13
+
+Undeformed
+
+Rigid 0.3px
+
+Affine 0.3px
+
+100
+10
+1
+
+1
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64 256
+128 512
+
+1
+0.1
+0
+
+1
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64 256
+128 512
+
+100
+10
+1
+0.1
+0
+
+1
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64 256
+128 512
+
+Pixel samples (rpx )
+
+Pixel samples (rpx )
+
+Pixel samples (rpx )
+
+(d) In: u12, Out: u12
+
+(e) In: u12, Out: u12
+
+(f) In: u12, Out: u12
+
+Undeformed
+
+Rigid 0.3px
+
+Affine 0.3px
+
+100
+10
+1
+0.1
+0
+
+10
+
+1
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64 256
+128 512
+
+100
+10
+1
+0.1
+0
+
+1
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64 256
+128 512
+
+Pixel samples (rpx )
+
+Pixel samples (rpx )
+
+Linear, Ref: Analytic
+Linear, Ref: 2x (rpx , rtex )
+
+B-spline, Ref: Analytic
+B-spline, Ref: 2x (rpx , rtex )
+
+Image RMSE [GL]
+
+0.1
+0
+
+100
+
+Image RMSE [GL]
+
+(c) In: f64, Out: u12
+
+Image RMSE [GL]
+
+(b) In: f64, Out: u12
+
+Image RMSE [GL]
+
+Image RMSE [GL]
+Image RMSE [GL]
+
+(a) In: f64, Out: u12
+
+100
+10
+1
+0.1
+0
+
+1
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64 256
+128 512
+
+Pixel samples (rpx )
+
+Catmull-Rom, Ref: Analytic
+Catmull-Rom, Ref: 2x (rpx , rtex )
+
+Figure 3: Diagonal texture and pixel integration refinement for 12 bit Riley texture renders. Solid
+curves use the analytic image reference and dashed curves use the next diagonal 2× refinement (2 ×
+rpx , rtex ).
+where ci is the centre of speckle i, r is the local position vector relative to the speckle centre, ∥r∥ is its
+Euclidean norm, R is the disk radius, σ is the Gaussian standard deviation, and 1[·] is the indicator
+function, equal to one when its argument is true and zero otherwise. The disk model uses a fixed
+diameter of 5 pixels (R = 2.5 pixels). For the Gaussian model we use thepsame nominal equivalent
+disk radius and set its amplitude to 0.4 of the peak at R, giving σ = R/ −2 ln(0.4) ≈ 1.85 pixels.
+Disk pixel integrals are evaluated exactly from disk–rectangle intersection areas, while Gaussian pixel
+integrals are evaluated analytically using the separable error function solution.
+For both models, speckle centres are initially placed on a regular lattice with pitch 5.72 pixels,
+corresponding to the nominal 5 pixel speckle diameter and an area fraction of 0.6. This gives a 5 × 5
+lattice of 25 nominal centres within the 32 × 32 pixel ROI. Additional centres are generated outside
+the ROI to ensure correct edge contributions, giving 13 × 13 = 169 centres for the disk model and
+15 × 15 = 225 centres for the longer support Gaussian model. A fixed pseudo random realisation with
+seed 3 is then applied to the centre locations: disks use independent uniform jitter of ±0.25 lattice
+pitch in x and y, while Gaussian centres use independent normal jitter with standard deviation 0.12
+lattice pitch.
+We implemented both analytic references in the independent two dimensional Speck2D renderer.
+Individual speckle contributions are integrated and summed before saturation, giving the image generation sequence pixel integral → clamp[0,1] → scale → digitise. Applying the clamp after pixel
+integration preserves analytic integrability but distinguishes these models from a Boolean or continuously saturated physical speckle pattern. The corresponding Speck2D solution with rtex , rpx → ∞
+provides the independent analytic reference.
+All remaining image and deformation parameters are retained from Experiment 1: 32 × 32 pixel
+images, I0 = 0.5, γ = 0.4, and rigid translations from 0 to 1 pixel in increments of 0.1 pixel. We restrict
+
+14
+
+the analysis to rigid deformation because Experiment 1 showed the same principal image convergence
+behaviour for rigid and affine deformation, while the rigid case retains an analytic pixel response for
+both speckle models.
+For the finite renders, Speck2D samples the continuous texture field onto double precision floating point textures at the prescribed rtex , which are rendered in Riley using cubic Catmull–Rom
+reconstruction and rectangular pixel sub-sampling at rpx . Experiment 1 showed that input texture
+quantisation introduces an additional convergence floor without changing the principal spatial convergence behaviour, so floating point textures are used here to isolate texture and pixel integration
+discretisation. We evaluate all combinations in powers of 2: rtex , rpx ∈ {1, 2, 4, 8, . . . , 1024}. Results
+are presented for floating point texture input and 12 bit output digitisation, which is carried forward
+to the displacement analysis. Equivalent 8 bit and quantised input cases are reproducible using the
+accompanying software but are omitted for brevity.
+
+4.2
+
+Results and Discussion
+
+We first analyse image RMSE when refining rpx alone using Speck2D with a continuous underlying
+texture (rtex → ∞), as shown in Figure 4. The Gaussian speckle model exhibits convergence behaviour
+similar to the eggbox grid analysed in Section 3, despite its irregular spatial structure, and achieves
+both Renderer convergence and Digitised image equivalence. In contrast, convergence of the disk
+model is substantially slower and only Renderer convergence is demonstrated over the range of rpx
+considered. Although the digitised image RMSE appears to approach a floor at high rpx , the floating
+point RMSE continues to decrease monotonically. The apparent floor is therefore caused by sparse
+residual errors of 1 GL concentrated around the sharp disk boundaries rather than a loss of numerical
+convergence.
+For the smooth eggbox and Gaussian textures, an image RMSE below approximately 1 GL coincides with a maximum digitised error of 1 GL. For the discontinuous disk texture, the RMSE must
+fall below approximately 0.25 GL before the maximum error reaches 1 GL. These values are empirical
+rather than general bounds, since RMSE does not constrain the maximum error. Nevertheless, the
+comparison indicates that texture regularity strongly influences practical renderer convergence where
+sharp intensity transitions can satisfy Renderer convergence while making Digitised image equivalence
+computationally expensive to achieve.
+We next analyse finite input textures rendered with Riley and 12 bit output digitisation against
+the analytic Speck2D reference in Figure 5. We focus on floating point input textures to isolate spatial
+texture and pixel integration discretisation; quantised input textures exhibited the same digitisation
+controlled error floor observed in Section 3. The principal result is that the disk model does not
+achieve Digitised image equivalence over the range of rpx and rtex analysed. Comparison of Figure 5
+with Figure 4 nevertheless shows that, at sufficiently high rtex , the finite texture renders approach the
+same limiting image error obtained when refining rpx alone.
+More generally, the convergence trends closely reproduce those observed for the eggbox texture
+in Figure 2. We therefore observe consistent behaviour across three substantially different texture
+classes: a smooth periodic grid, smooth irregular Gaussian speckles, and discontinuous disk speckles.
+This does not establish generality for arbitrary textures, but provides empirical evidence that the
+independent roles of rpx and rtex identified in Experiment 1 persist across textures with markedly
+different spatial structure and regularity.
+Finally, we consider diagonal refinement with rpx = rtex for Riley texture renders, together with
+self convergence against the next refinement level, (2rpx , 2rtex ), in Figure 6. For the Gaussian speckle
+model, all texture reconstruction functions considered achieve Digitised image equivalence under diagonal refinement. The remaining trends are again consistent with the eggbox results in Figure 3:
+the smoothing cubic B-spline converges more slowly than the interpolating cubic Catmull–Rom reconstruction.
+Self convergence against the next diagonal refinement also tracks convergence to the analytic
+reference for both speckle models. This supports its use as a practical proxy for Renderer convergence
+where an analytic reference is unavailable. We therefore recommend simultaneous refinement of the
+independent renderer discretisations, using an approximately diagonal path such as rpx = rtex , rather
+15
+
+(b) Gauss Speckle, Rigid 0.3px
+Image RMSE [GL]
+
+Image RMSE [GL]
+
+(a) Gauss Speckle, Undeformed
+10
+1
+
+0.1
+0
+
+1
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64
+
+128
+
+256
+
+Pixel samples (rpx )
+
+10
+1
+
+0.1
+0
+
+512
+
+100
+10
+1
+0.1
+0
+
+1
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64
+
+128
+
+Pixel samples (rpx )
+
+256
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64
+
+128
+
+256
+
+Pixel samples (rpx )
+
+512
+
+(d) Disk Speckle, Rigid 0.3px
+Image RMSE [GL]
+
+Image RMSE [GL]
+
+(c) Disk Speckle, Undeformed
+
+1
+
+512
+
+Speck2D Gauss, 8-bit
+Speck2D Gauss, 12-bit
+
+100
+10
+1
+0.1
+0
+
+1
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64
+
+128
+
+Pixel samples (rpx )
+
+256
+
+512
+
+Speck2D Rect, 8-bit
+Speck2D Rect, 12-bit
+
+Figure 4: Digitised image RMSE convergence of Speck2D for Gaussian (a) undeformed, (b) rigid shift
+of 0.3 px and additive disk (c) undeformed, (d) rigid shift of 0.3 px speckles. All panels use the analytic
+image reference.
+than refining either parameter in isolation.
+The first two numerical experiments therefore establish the conditions under which Renderer convergence and Digitised image equivalence can be achieved for the discrete rendering model. In the
+next section we investigate how residual renderer discretisation error propagates into displacement
+measurements obtained using the grid method and DIC.
+
+5
+
+Numerical Experiment 3: Convergence Effects on Displacement
+Fields
+
+5.1
+
+Numerical Method: Rendering and Displacement Analysis
+
+Experiments 1 and 2 establish convergence of the rendered images; we now investigate how the remaining renderer error propagates into the recovered displacement. We retain the image formation
+models and parameters defined previously: the eggbox texture from Experiment 1 is analysed using
+the grid method, while the same additive Gaussian speckle model and pseudo random realisation
+from Experiment 2 are analysed using DIC. We use a two dimensional orthographic camera with a
+rectangular pixel response, I0 = 0.5, γ = 0.4, double precision floating point input textures and 12 bit
+output digitisation. Optical point spread effects are excluded here so that the influence of texture
+reconstruction and pixel integration can be isolated.
+We consider rigid body translation and a spatially varying finite star displacement field. The
+rigid case uses 512 × 512 pixel images and the same translations as Experiments 1 and 2, from 0
+to 1 pixel in increments of 0.1 pixel. Analytic reference images are generated using Grid2D for the
+eggbox texture and Speck2D for the Gaussian speckle texture. The finite star case uses 1020 × 252
+16
+
+Undeformed
+
+Rigid 0.3px
+Image RMSE [GL]
+
+(b) Gauss Speckle
+
+10
+1
+0.1
+0
+
+1
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64
+
+128
+
+256
+
+Pixel samples (rpx )
+
+1
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64
+
+128
+
+Rigid 0.3px
+
+4
+
+8
+
+16
+
+32
+
+64
+
+128
+
+Pixel samples (rpx )
+
+rtex =1
+rtex =2
+
+rtex =4
+rtex =8
+
+256
+
+512
+
+rtex =16
+rtex =32
+
+256
+
+Pixel samples (rpx )
+
+Undeformed
+
+1
+
+2
+
+0.1
+0
+
+(d) Disk Speckle
+
+10
+
+1
+
+1
+
+(c) Disk Speckle
+
+100
+
+0.1
+0
+
+10
+
+512
+
+Image RMSE [GL]
+
+Image RMSE [GL]
+Image RMSE [GL]
+
+(a) Gauss Speckle
+
+512
+
+100
+10
+1
+0.1
+0
+
+1
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64
+
+128
+
+256
+
+Pixel samples (rpx )
+
+rtex =64
+rtex =128
+
+512
+
+rtex =256
+rtex =512
+
+Figure 5: Digitised RMSE convergence of Riley f64 texture renders using a Catmull–Rom interpolant
+with 12 bit output: Gaussian speckles (a) undeformed, (b) rigid shift of 0.3 px and disk speckles (c)
+undeformed, (d) rigid shift of 0.3 px. All panels use the analytic image reference.
+pixel images and is inspired by the spatial frequency sweep of the DIC Challenge 2.0 star pattern [24],
+but is deliberately restricted to a finite frequency range. The peak displacement amplitude is 0.5
+pixels and the shortest wavelength is 32 pixels, selected to remain resolvable by both measurement
+methods so that measurement undermatching is excluded from the present study. The prescribed field
+is represented using quadratic nine node quadrilateral elements on a graded mesh providing at least
+20 elements per oscillation at every spatial frequency.
+No analytic image reference is available for the finite star deformation. We therefore use a numerically converged Riley solution with rtex = rpx = 128 as the reference, with this resolution selected with
+a safety margin from the convergence behaviour established in Experiments 1 and 2. Finite renders
+are generated for all combinations in powers of two, rtex , rpx ∈ {1, 2, 4, 8, . . . , 128}. We compare linear,
+cubic B-spline and cubic Catmull–Rom texture reconstruction to represent, respectively, low order
+interpolation, smooth non-interpolating reconstruction, and higher order interpolating reconstruction
+with the potential for ringing.
+For the grid measurements, we use our Python implementation adapted from the MATLAB grid
+method formulation of [28], with temporal phase unwrapping adapted from REF; the implementation is
+provided in the accompanying repository. The grid pitch is 5 pixels and a bi-triangular analysis window
+with characteristic width equal to one grid pitch is used. To remove boundary effects, measurements
+within twice the grid pitch of each image border are excluded from the error analysis.
+DIC measurements are performed using pyvale.dic2d [29,30], previously verified against the DIC
+Challenge 2.0 benchmark [24, 29]. We use 15 × 15 pixel subsets at a step of 1 pixel, an affine subset
+shape function and the zero normalised sum of squared differences (ZNSSD) correlation criterion. A
+windowed fast fourier transform estimate provides the initial displacement seed and an interpolating
+cubic B-spline is used for sub-pixel image interpolation. Measurements within one subset width of each
+17
+
+(b) Gauss Speckle
+
+Undeformed
+Image RMSE [GL]
+
+100
+10
+1
+0.1
+0
+
+1
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64
+
+128
+
+256
+
+Pixel samples (rpx )
+
+0.1
+0
+
+1
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64
+
+128
+
+Rigid 0.3px
+
+4
+
+8
+
+16
+
+32
+
+64
+
+128
+
+Pixel samples (rpx )
+
+256
+
+512
+
+Linear, Ref: Analytic
+Linear, Ref: 2x (rpx , rtex )
+B-spline, Ref: Analytic
+
+256
+
+Pixel samples (rpx )
+(d) Disk Speckle
+
+1
+
+2
+
+1
+
+Undeformed
+
+10
+
+1
+
+10
+
+(c) Disk Speckle
+
+100
+
+0.1
+0
+
+Rigid 0.3px
+
+100
+
+512
+
+Image RMSE [GL]
+
+Image RMSE [GL]
+
+Image RMSE [GL]
+
+(a) Gauss Speckle
+
+512
+
+100
+10
+1
+0.1
+0
+
+1
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64
+
+128
+
+256
+
+Pixel samples (rpx )
+
+512
+
+B-spline, Ref: 2x (rpx , rtex )
+Catmull-Rom, Ref: Analytic
+Catmull-Rom, Ref: 2x (rpx , rtex )
+
+Figure 6: Diagonal texture and pixel integration refinement for 12 bit Riley f64 texture renders.
+Solid curves use the analytic image reference and dashed curves use the next diagonal 2× refinement
+(2 × rpx , rtex ).
+image border are excluded so that all reported errors are evaluated over a common fully supported
+region.
+
+5.2
+
+Results and Discussion
+
+We begin by analysing the characteristic S-shaped interpolation bias curve for DIC in Figure 7 for
+different levels of pixel integration resolution rpx and texture resolution rtex . We consider a full factorial
+combination of rpx , rtex ∈ {1, 8} for cubic B-spline and cubic Catmull–Rom texture reconstruction.
+For the analytic reference, Figure 7(a),(c) reproduce the expected S-shaped interpolation bias with a
+magnitude of approximately 10−3 px, consistent with previous DIC studies [REFS].
+For the cubic B-spline case with rpx = rtex = 1, the conventional mean bias curve can appear
+comparable to, or even smaller than, the analytic reference result because of favourable cancellation
+between renderer and DIC interpolation errors, consistent with previous observations [REF]. However,
+the displacement RMSE relative to the analytic render remains significant. More generally, we observe
+cases where the shape and magnitude of the S-shaped mean bias curve are reproduced while the
+displacement field differs appreciably from that obtained using the analytic images. The conventional
+rigid body mean bias curve therefore cannot by itself establish Measurement stability, because spatially
+varying renderer induced errors can be concealed by averaging and by favourable cancellation with
+the intrinsic DIC bias.
+For the non-diagonally refined cases, the renderer induced displacement RMSE is of the same
+
+18
+
+order as, or larger than, the intrinsic interpolation bias. In contrast, diagonal refinement to rpx =
+rtex = 8 gives close agreement with the analytic reference bias curve and reduces the renderer induced
+displacement RMSE well below the intrinsic DIC bias; for Catmull–Rom reconstruction the reduction
+is approximately an order of magnitude. This is an important practical result because Figures 4 and 6
+show that rpx = rtex = 8 does not necessarily achieve exact Digitised image equivalence. Nevertheless,
+the residual image differences are sufficiently small that the DIC measurement is stable to them.
+Thus, Measurement stability can be achieved at substantially lower refinement than exact digitised
+equivalence, which is important for the larger image sizes required in MT2.0 and component validation
+studies.
+(b) Image RMSE vs. analytic (all)
+Disp. RMSE [px]
+
+Mean bias [px]
+
+(a) Rigid subpixel bias (all)
+0.01
+0.00
+0.01
+0.2
+
+0.4
+
+0.6
+
+0.8
+
+Imposed translation [px]
+
+Disp. RMSE [px]
+
+Mean bias [px]
+
+0.000
+
+0.001
+0.6
+
+0.8
+
+Imposed translation [px]
+
+0.00
+0.2
+
+0.001
+
+0.4
+
+0.01
+
+1.0
+
+(c) Rigid subpixel bias (zoom)
+
+0.2
+
+0.02
+
+1.0
+
+0.003
+
+0.4
+
+0.6
+
+0.8
+
+Imposed translation [px]
+
+1.0
+
+(d) Image RMSE vs. analytic (zoom)
+
+0.002
+0.001
+0.000
+0.2
+
+0.4
+
+0.6
+
+0.8
+
+Imposed translation [px]
+
+Analytic Reference
+Riley B-spline (rpx =1, rtex =1)
+
+Riley Catmull-Rom (rpx =1, rtex =1)
+
+Riley B-spline (rpx =8, rtex =1)
+
+Riley Catmull-Rom (rpx =1, rtex =8)
+
+Riley B-spline (rpx =1, rtex =8)
+
+Riley Catmull-Rom (rpx =8, rtex =8)
+
+1.0
+
+Riley Catmull-Rom (rpx =8, rtex =1)
+
+Riley B-spline (rpx =8, rtex =8)
+
+Figure 7: Rigid body motion displacement convergence for DIC applied to the Gaussian speckle model:
+(a), (c) mean displacement bias and (b), (d) displacement field RMSE relative to the analytic reference.
+The largest renderer induced displacement RMSE in Figure 7 occurs at approximately 0.3 px
+rigid translation, so we use this case to investigate the independence of rpx and rtex in Figure 8. We
+consider three refinement paths: increasing rpx with rtex = 1 fixed, increasing rtex with rpx = 1 fixed,
+and simultaneous diagonal refinement with rpx = rtex .
+Refining either renderer discretisation independently leads to a non-zero displacement error floor.
+When rtex = 1, this limiting error also depends strongly on the texture reconstruction function because
+the interpolant acts on a fixed, poorly resolved texture. Conversely, when rtex is progressively refined,
+the differences between reconstruction functions diminish because neighbouring texture samples increasingly represent similar values of the underlying continuous field. Diagonal refinement behaves
+differently: all interpolation functions converge towards a displacement RMSE well below the intrinsic
+measurement bias over the range considered. This confirms in measurement space the conclusion
+reached from the image analysis: rpx and rtex are independent convergence axes and both must be
+refined to suppress renderer induced bias.
+The grid method is more sensitive than DIC to low renderer refinement for the cases considered
+19
+
+Disp. RMSE [px] at 0.3 px def.
+
+Disp. RMSE [px] at 0.3 px def.
+
+here. We attribute this to the periodic structure of the grid texture, which produces spatially coherent
+renderer errors that couple directly to the phase based displacement measurement, whereas the random
+Gaussian speckle texture produces less spatially coherent local errors. The two measurement methods
+therefore respond differently to similar levels of image space renderer error. Nevertheless, simultaneous
+refinement consistently drives the displacement RMSE to a stable low level for both methods. For the
+present cases, rpx = rtex ≥ 8 makes renderer bias a minor contribution to the total displacement error
+and satisfies the practical Measurement stability criterion.
+(a) DIC
+
+(b) DIC
+
+(c) DIC
+
+Refine rpx ; Fixed rtex =1
+
+Refine rtex ; Fixed rpx =1
+
+Diagonal refine.; rpx = rtex
+
+0.02
+
+0.0010
+
+0.02
+
+0.02
+
+0.0005
+
+0.01
+
+0.0000
+
+0.0005
+
+0.01
+
+0.00
+
+0.0000
+
+0.01
+
+1
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64
+
+Pixel samples (rpx )
+
+0.00
+128
+
+1
+
+2
+
+4
+
+4
+
+8
+
+8
+
+16
+
+16
+
+32
+
+32
+
+64
+
+128
+
+64
+
+0.00
+128
+
+Texture oversampling (rtex )
+
+1
+
+2
+
+4
+
+4
+
+8
+
+8
+
+16
+
+16
+
+32
+
+32
+
+64
+
+128
+
+64
+
+128
+
+Refinement level (rpx =rtex )
+
+(d) Grid Method
+
+(e) Grid Method
+
+(f) Grid Method
+
+Refine rpx ; Fixed rtex =1
+
+Refine rtex ; Fixed rpx =1
+
+Diagonal refine.; rpx = rtex
+
+0.04
+
+0.0010
+
+0.04
+
+0.04
+
+0.001
+
+0.02
+
+0.000
+
+0.0005
+
+0.02
+
+0.00
+
+0.0000
+
+0.02
+
+1
+
+2
+
+4
+
+8
+
+16
+
+32
+
+64
+
+Pixel samples (rpx )
+
+0.00
+128
+
+Riley B-spline
+
+1
+
+2
+
+4
+
+4
+
+8
+
+8
+
+16
+
+16
+
+32
+
+32
+
+64
+
+128
+
+64
+
+0.00
+128
+
+Texture oversampling (rtex )
+Riley Catmull-Rom
+
+1
+
+2
+
+4
+
+4
+
+8
+
+8
+
+16
+
+16
+
+32
+
+32
+
+64
+
+128
+
+64
+
+128
+
+Refinement level (rpx =rtex )
+Riley Linear
+
+Figure 8: Displacement RMSE convergence for rigid body motion. The top row applies DIC to
+Gaussian speckles and the bottom row applies the Grid Method to the eggbox pattern. Columns
+refine (a, d) rpx at rtex = 1, (b, e) rtex at rpx = 1, and (c, f) both jointly. All panels use their
+corresponding analytic image reference.
+In practical applications an analytic reference image, and therefore the corresponding reference
+displacement measurement, will rarely be available. Renderer convergence must instead be assessed
+using self convergence against either the next refinement level, (2rpx , 2rtex ), or the highest practically
+achievable refinement. We examine these approaches for DIC and the grid method in Figure 9.
+Comparison with the analytic reference results in Figure 8 shows that displacement self convergence
+reproduces the principal convergence behaviour for both measurement methods. Refining only rpx or
+rtex approaches a finite difference between successive measurements, whereas diagonal refinement
+rapidly reduces the self convergence error towards the level observed against the analytic reference.
+At high refinement, successive reference differences can become smaller than the absolute renderer
+induced displacement error because both renders contain similar residual discretisation errors. Self
+convergence therefore does not provide an absolute error bound. However, the refinement level at
+which it stabilises provides a useful practical indicator that the downstream measurement has become
+insensitive to further renderer refinement.
+This result complements the image space self convergence analysis in Experiments 1 and 2. Where
+an analytic reference is unavailable, we therefore recommend assessing self convergence after simul-
+
+20
+
+(b) Grid Method Rigid Def.
+
+Ref. rpx ,rtex =128
+
+Ref. rpx ,rtex =128
+
+0.020
+
+0.0005
+
+0.015
+0.0000
+
+0.010
+
+4
+
+0.005
+0.000
+
+1
+
+2
+
+4
+
+8
+
+16
+
+8
+
+16
+
+32
+
+64
+
+64
+
+32
+
+Refinement level (rpx =rtex )
+
+RMSE [px] at 0.3 px def.
+
+RMSE [px] at 0.3 px def.
+
+(a) DIC Rigid Def.
+
+128
+
+2
+
+4
+
+0.01
+0.00
+
+1
+
+2
+
+4
+
+8
+
+16
+
+8
+
+16
+
+32
+
+64
+
+64
+
+32
+
+Ref. 2x rpx ,rtex
+
+Ref. 2x rpx ,rtex
+
+0.00000
+
+1
+
+0.000
+
+0.02
+
+(d) Grid Method Rigid Def.
+
+0.005
+0.000
+
+0.03
+
+(c) DIC Rigid Def.
+
+0.00025
+
+0.010
+
+0.001
+
+Refinement level (rpx =rtex )
+
+0.020
+0.015
+
+0.04
+
+128
+
+RMSE [px] at 0.3 px def.
+
+RMSE [px] at 0.3 px def.
+
+taneous refinement of rpx and rtex and, where possible, repeating the analysis directly in the final
+measurement quantity. For the present grid and DIC cases, this procedure correctly identifies the refinement range in which residual renderer error no longer materially affects the recovered displacement
+and Measurement stability is achieved.
+
+4
+
+8
+
+4
+
+8
+
+16
+
+16
+
+32
+
+32
+
+64
+
+64
+
+Refinement level (rpx =rtex )
+Riley B-spline
+
+128
+
+128
+
+128
+
+128
+
+0.04
+0.0005
+
+0.03
+
+0.0000
+
+0.02
+
+4
+
+0.01
+0.00
+
+1
+
+2
+
+4
+
+8
+
+8
+
+16
+
+16
+
+32
+
+32
+
+64
+
+64
+
+Refinement level (rpx =rtex )
+
+Riley Catmull-Rom
+
+128
+
+128
+
+Riley Linear
+
+Figure 9: Self convergence of displacement RMSE for DIC and the Grid Method applied to 12 bit
+images under rigid translation with diagonal rpx = rtex refinement. The top row uses the highest
+completed diagonal reference for each interpolant; the bottom row uses the next available 2× diagonal
+refinement.
+Finally, we investigate the spatially varying finite star displacement field in Figure 10. Here the
+rpx = rtex = 128 render is used as the numerically converged reference and is compared with a low
+refinement render at rpx = rtex = 2. For DIC, Figure 10(a) shows the displacement obtained from
+the high refinement render, (b) the corresponding low refinement result, and (c) their difference. The
+equivalent grid method fields are shown in Figure 10(e)–(g).
+The low refinement difference fields demonstrate that renderer bias is not simply a uniform displacement offset. Instead, it varies spatially and interacts with both the imposed displacement frequency
+and the measurement method. At low refinement, the cubic B-spline shows increasing error with increasing spatial frequency, whereas Catmull–Rom reconstruction shows the opposite tendency. These
+trends disappear as the renderer is refined, after which the remaining error is dominated by comparatively small column wise variations. The random local Gaussian speckle texture also produces greater
+column to column variation in DIC than is observed for the structured grid pattern.
+For rpx = rtex ≥ 8, we observe no strong dependence of renderer induced displacement error on
+spatial frequency over the finite star range considered here. This is important because the shortest
+wavelength was deliberately chosen to remain well resolved by both measurement methods: the remaining differences therefore represent renderer to measurement coupling rather than displacement
+undermatching. The convergence of these spatially varying measurements to a stable result provides
+21
+
+a stronger test of Measurement stability than rigid body translation alone and shows that the practical diagonal refinement rule remains effective for heterogeneous displacement fields. The limiting
+regime in which the DIC subset shape function becomes undermatched to the displacement gradients
+is deliberately excluded here and will be considered separately in future work.
+(e) Ref. B-spline (rpx ,rtex =128)
+
+(a) Ref. B-spline (rpx ,rtex =128)
+DIC disp. uy [px]
+
+0.5
+
+Grid Method disp. uy [px]
+
+0.5
+
+0.0
+
+0.0
+
+0.5
+
+0.5
+
+(f) B-spline (rpx ,rtex =2)
+
+(b) B-spline (rpx ,rtex =2)
+DIC disp. uy [px]
+
+0.5
+
+Grid Method disp. uy [px]
+
+0.5
+
+0.0
+
+0.0
+
+0.5
+
+0.5
+
+(g) B-spline (rpx ,rtex =2)
+
+(c) B-spline (rpx ,rtex =2)
+DIC uy [px] diff. map
+
+0.001
+
+0.000
+
+0.001
+
+0.001
+
+(d) DIC: uy RMSE along
+
+(h) Grid Method: uy RMSE
+
+frequency gradient
+
+frequency gradient
+
+0.0010
+
+Column RMSE [px]
+
+Column RMSE [px]
+
+0.000
+
+0.0005
+
+0.0000
+0
+
+Grid Method uy [px] diff. map
+
+0.001
+
+200
+
+400
+
+600
+
+X [px]
+
+800
+
+1000
+
+0.002
+0.001
+0.000
+0
+
+200
+
+400
+
+600
+
+X [px]
+
+800
+
+B-spline (rpx ,rtex =2)
+
+B-spline (rpx ,rtex =8)
+
+Catmull-Rom (rpx ,rtex =4)
+
+B-spline (rpx ,rtex =4)
+
+Catmull-Rom (rpx ,rtex =2)
+
+Catmull-Rom (rpx ,rtex =8)
+
+1000
+
+Figure 10: Finite star displacement error: spatial displacement and error distributions, and column
+wise RMSE versus horizontal coordinate, for both DIC (left column) and the Grid Method (right
+column).
+Taken together, the displacement results provide practical guidance for renderer refinement in
+image-based measurement studies. For the grid and Gaussian speckle cases considered here, diagonal
+refinement to approximately rpx = rtex = 8 is sufficient to reduce renderer induced displacement errors
+below approximately 10−3 px. We therefore consider 10−3 px a useful practical target where renderer
+error should make only a minor contribution to typical image-based displacement uncertainty. For
+detailed investigations of systematic measurement bias at the 10−3 px level, a more conservative target
+is to reduce renderer self convergence error by approximately a further order of magnitude, towards
+10−4 px. These values should be treated as engineering guidelines for the present image formation
+and measurement models rather than universal tolerances.
+More generally, our results suggest the following practical procedure: refine rpx and rtex simultaneously; compare each solution with either (2rpx , 2rtex ) or the highest available refinement; and
+assess convergence in the final measurement quantity in addition to image space. Exact Digitised
+image equivalence remains the strongest result because it guarantees identical outputs from a fixed
+22
+
+deterministic measurement operator, but it is not always computationally necessary. Where exact
+equivalence is impractical, sufficiently small and stable measurement space self convergence provides
+a practical demonstration of Measurement stability.
+
+6
+
+Conclusions
+
+In this work we have investigated how numerical discretisation of synthetic image formation affects
+the systematic errors obtained from image-based measurements. We formulated a finite renderer
+as an approximation to a stated continuous image formation model and identified two primary and
+largely independent discretisation parameters: the pixel response integration resolution rpx and the
+texture resolution rtex . To provide independent references for this analysis, we developed bespoke two
+dimensional renderers for periodic eggbox grids, additive disk speckles and additive Gaussian speckles
+with continuous texture definitions and analytic finite area pixel integration. These references allowed
+renderer error to be separated from the intrinsic systematic error of the subsequent image measurement
+algorithm.
+We formalised this analysis through the Renderer to Measurement Convergence Principle, which
+distinguishes three requirements. Renderer convergence establishes that the finite renderer approaches
+the stated continuous image formation model. Digitised image equivalence establishes exact equality
+of the finite and reference digitised images and therefore guarantees identical results from any fixed
+deterministic image measurement operator. Where exact digitised equivalence is not achieved, Measurement stability requires the remaining image perturbation to have a sufficiently small effect on the
+measured quantity for the intended application.
+The principal findings from the image convergence experiments are:
+• Pixel integration and texture representation are independent convergence requirements. Refining
+rpx while holding rtex fixed, or vice versa, can converge towards a finite but incorrect limiting
+image. Simultaneous refinement of both parameters is therefore required.
+• For continuous smooth textures, rtex → ∞, refinement of rpx achieves both Renderer convergence
+and Digitised image equivalence. Gaussian quadrature converges particularly rapidly for the
+smooth eggbox field, whereas regular rectangular sub-sampling requires greater refinement.
+• For finite double precision textures, simultaneous refinement of rpx and rtex allows interpolating texture reconstruction functions to achieve both Renderer convergence and Digitised image
+equivalence. Smoothing reconstruction can instead converge towards a slightly different limiting
+image.
+• Digitising the input texture introduces an irreducible image error floor under sub-pixel deformation. Increasing renderer resolution can still produce convergence, but cannot recover spatial
+or grey level information removed by the original texture digitisation. This is particularly relevant when experimentally acquired images at rtex = 1 are reused directly as simulated specimen
+textures.
+• The same principal behaviour was observed for a smooth periodic eggbox texture, irregular
+smooth Gaussian speckles and discontinuous disk speckles. Texture regularity strongly affects the
+rate of convergence: the sharp disk boundaries converge substantially more slowly and can make
+exact Digitised image equivalence impractical even when floating point Renderer convergence is
+clear.
+• Diagonal self convergence against the next refinement level, (2rpx , 2rtex ), provides a useful practical proxy for Renderer convergence where an analytic reference is unavailable. It cannot,
+however, prove convergence to the correct continuous image or guarantee exact Digitised image
+equivalence.
+Propagation of the remaining renderer error through DIC and the grid method shows that image convergence must ultimately be considered in the context of the measurement being made. In
+particular:
+23
+
+• Conventional rigid body mean bias curves can conceal significant renderer induced displacement
+error through spatial averaging and favourable cancellation with intrinsic interpolation bias.
+Agreement with the expected S-shaped DIC bias curve is therefore not sufficient evidence that
+the synthetic images are adequately converged.
+• The independence of rpx and rtex persists in measurement space. Refining either parameter alone
+leaves a finite displacement error floor, whereas simultaneous refinement reduces the renderer
+induced displacement error below the intrinsic measurement bias.
+• Exact Digitised image equivalence is not necessary in every practical case. For the Gaussian
+speckle DIC and grid method cases considered here, diagonal refinement to approximately rpx =
+rtex = 8 reduced renderer induced displacement error below approximately 10−3 px and produced
+stable measurements despite small remaining digitised image differences.
+• Measurement space self convergence provides a practical verification tool where analytic image
+references are unavailable. For detailed studies of systematic measurement bias, we recommend
+refining until the renderer induced measurement change is comfortably below the uncertainty
+being investigated; for biases of order 10−3 px in the present cases, a self convergence target of
+order 10−4 px provides a useful margin.
+These results have an important implication for simulation driven experimental design. A high
+resolution pixel integration scheme cannot compensate for an under-resolved source texture, and increasing supersampling of an experimental image with rtex = 1 does not reconstruct the continuous
+specimen pattern that existed before acquisition. We therefore caution against treating deformation
+of a single experimentally acquired image as an automatically converged synthetic image reference.
+Where sampled textures must be used, convergence should be assessed through simultaneous refinement of rpx and rtex and, where possible, through self convergence of the final measured quantity.
+The next step is to extend this framework from the two dimensional analytic cases considered here
+to general three dimensional and stereo image formation. Experimentally achieving the large effective
+values of rtex required for convergence may be impractical, which motivates defining speckle patterns
+directly as continuous functions on three dimensional surfaces rather than first generating a discrete
+texture image. A principal challenge is computational: evaluating contributions from a large number
+of continuously positioned speckles for every sub-pixel sample requires an efficient spatial acceleration
+structure. Spatial hash maps that associate candidate speckles with surface tiles or three dimensional
+voxels provide one promising approach and will be investigated in future work. Such methods could
+also use statistical properties extracted from a user provided experimental speckle image to generate
+equivalent continuous pattern realisations without inheriting its original sampling limit.
+For the present, the results provide a practical verification strategy for synthetic image studies
+used in DIC, grid methods and simulation driven experimental design: refine rpx and rtex together,
+test self convergence against the next or highest available refinement, and verify that the remaining
+renderer perturbation is negligible in the final measurement quantity. This separates the systematic
+error of the measurement method from the numerical error of the synthetic experiment used to assess
+it.
+
+Acknowledgements
+We acknowledge support from UKRI through the Future Leaders Fellowship scheme (grant number
+MR/Y015916/1).
+
+CRediT Authorship Statement
+Lloyd Fletcher: Conceptualization, Data curation, Formal analysis, Funding acquisition, Investigation,
+Methodology, Project administration, Resources, Software, Supervision, Validation, Visualization,
+Writing – original draft, Writing – review & editing. TODO
+24
+
+References
+[1] Rims Janeliukstis and Xiao Chen. Review of digital image correlation application to largescale composite structure testing. Composite Structures, 271:114143, September 2021. URL:
+https://www.sciencedirect.com/science/article/pii/S026382232100605X, doi:10.1016/
+j.compstruct.2021.114143.
+[2] Phillip Jannotti and Brian E. Schuster. Application of 3D Digital Image Correlation In Ballistic
+Testing. In Jamie Kimberley, Leslie Lamberson, and Steven Mates, editors, Dynamic Behavior
+of Materials, Volume 1, pages 155–161, Cham, 2018. Springer International Publishing. doi:
+10.1007/978-3-319-62956-8_26.
+[3] Chris L. Ellis and Paul Hazell. Visual Methods to Assess Strain Fields in Armour Materials
+Subjected to Dynamic Deformation—A Review. Applied Sciences, 10(8):2644, January 2020.
+URL: https://www.mdpi.com/2076-3417/10/8/2644, doi:10.3390/app10082644.
+[4] Tobias Laux, Riccardo Cappello, Jack S. Callaghan, Geir Ólafsson, Stephen W. Boyd, Duncan A.
+Crump, Andrew F. Robinson, Ole T. Thomsen, and Janice M. Dulieu-Barton. Integrated testing
+and modelling of substructures using full-field imaging and data fusion. Engineering Structures,
+324:119338, February 2025. URL: https://www.sciencedirect.com/science/article/pii/
+S014102962401900X, doi:10.1016/j.engstruct.2024.119338.
+[5] Jennifer I. Espersen, Mahmut Nedim Cinbiz, Nathan A. Capps, and Nicholas R. Brown. A
+Standardized Analysis Process Using Digital Image Correlation to Calculate In Situ Cladding
+Strain from Modified Burst Tests for Fuel Performance Code Validation. Nuclear Science and
+Engineering, 200(6):1381–1397, June 2026. doi:10.1080/00295639.2025.2522566.
+[6] Kedar Bhope, Mayur Mehta, Samir Khirwadkar, Sunil Belsare, Rajamannar Swamy, Tusharkumar Patel, Premjit singh Kongkham, Srikanta Sahu, Nikunj Patel, and Prakash Mokariya. ThreeDimensional Digital Image Correlation Diagnostics for Full-Field In Situ Strain Measurement on
+Plasma-Facing Components in High Heat Flux Test Facility. Fusion Science and Technology,
+81(7):671–690, October 2025. doi:10.1080/15361055.2025.2495495.
+[7] Menglai Jiang, Zhiwei Pan, Shenghong Huang, Zhanru Zhou, and Yong Su. Thermomechanical
+measurements for a flat-type divertor mock-up: A benchmark for simulation. Nuclear Materials
+and Energy, 36:101483, September 2023. URL: https://www.sciencedirect.com/science/
+article/pii/S2352179123001229, doi:10.1016/j.nme.2023.101483.
+[8] Adel Tayeb, Lloyd Fletcher, Mike Gorley, Allan Harte, and Cory Hamelin. Image-based deformation measurements of fusion divertor armour under high heat flux loading. The Journal of Strain
+Analysis for Engineering Design, 61(4):267–283, May 2026. doi:10.1177/03093247251414309.
+[9] Fabrice Pierron. Material Testing 2.0: A brief review. Strain, 59(3):e12434, 2023. eprint:
+https://onlinelibrary.wiley.com/doi/pdf/10.1111/str.12434.
+URL: https://onlinelibrary.
+wiley.com/doi/abs/10.1111/str.12434, doi:10.1111/str.12434.
+[10] F. Pierron and M. Grédiac. Towards Material Testing 2.0. A review of test design for
+identification of constitutive parameters from full-field measurements. Strain, 57(1):e12370,
+2021.
+eprint: https://onlinelibrary.wiley.com/doi/pdf/10.1111/str.12370. URL: https://
+onlinelibrary.wiley.com/doi/abs/10.1111/str.12370, doi:10.1111/str.12370.
+[11] R. Spencer, L. Fletcher, R. Hamill, C. Hamelin, and A. Harte. Design of a Materials Testing 2.0
+Creep Test Using the Virtual Fields Method and Open Source Tools. Experimental Mechanics,
+August 2026. doi:10.1007/s11340-026-01360-9.
+[12] Pascal Lava, Elizabeth M. C. Jones, Lukas Wittevrongel, and Fabrice Pierron. Validation of finite-element models using full-field experimental data: Levelling finite-element analysis data through a digital image correlation engine. Strain, 56(4):e12350, 2020. eprint:
+25
+
+https://onlinelibrary.wiley.com/doi/pdf/10.1111/str.12350.
+URL: https://onlinelibrary.
+wiley.com/doi/abs/10.1111/str.12350, doi:10.1111/str.12350.
+[13] M. Bornert, F. Brémand, P. Doumalin, J.-C. Dupré, M. Fazzini, M. Grédiac, F. Hild, S. Mistou,
+J. Molimard, J.-J. Orteu, L. Robert, Y. Surrel, P. Vacher, and B. Wattrisse. Assessment of Digital
+Image Correlation Measurement Errors: Methodology and Results. Experimental Mechanics,
+49(3):353–370, June 2009. doi:10.1007/s11340-008-9204-7.
+[14] M. Rossi, P. Lava, F. Pierron, D. Debruyne, and M. Sasso. Effect of DIC Spatial Resolution,
+Noise and Interpolation Error on Identification Results with the VFM. Strain, 51(3):206–222,
+2015. URL: https://onlinelibrary.wiley.com/doi/abs/10.1111/str.12134, doi:10.1111/
+str.12134.
+[15] Frédéric Sur, Benoı̂t Blaysat, and Michel Grédiac. Rendering Deformed Speckle Images with a
+Boolean Model. Journal of Mathematical Imaging and Vision, 60(5):634–650, June 2018. doi:
+10.1007/s10851-017-0779-4.
+[16] Alessandro Lambrughi, Sandrine Thuillier, and Sam Coppieters. Towards a Digital Virtual Twin
+for Heterogeneous Thermomechanical Experiments. Strain, 61(6):e70020, 2025. URL: https:
+//onlinelibrary.wiley.com/doi/abs/10.1111/str.70020, doi:10.1111/str.70020.
+[17] Hubert W. Schreier, Joachim R. Braasch, and Michael A. Sutton. Systematic errors in digital image correlation caused by intensity interpolation. Optical Engineering, 39(11):2915–2921,
+November 2000. doi:10.1117/1.1314593.
+[18] Y. Q. Wang, M. A. Sutton, H. A. Bruck, and H. W. Schreier. Quantitative Error Assessment in Pattern Matching: Effects of Intensity Pattern Noise, Interpolation, Strain
+and Image Contrast on Motion Measurements.
+Strain, 45(2):160–178, 2009.
+eprint:
+https://onlinelibrary.wiley.com/doi/pdf/10.1111/j.1475-1305.2008.00592.x.
+URL: https://
+onlinelibrary.wiley.com/doi/abs/10.1111/j.1475-1305.2008.00592.x, doi:10.1111/j.
+1475-1305.2008.00592.x.
+[19] P. L. Reu. Experimental and Numerical Methods for Exact Subpixel Shifting. Experimental
+Mechanics, 51(4):443–452, April 2011. doi:10.1007/s11340-010-9417-4.
+[20] Jean-José Orteu, Dorian Garcia, Laurent Robert, and Florian Bugarin. A speckle-texture image generator. In P Slangen, editor, Extrait de : Speckle06 - Speckles from grains to flowers
+- Proceedings of Spie / sous la dir. de P. SLANGEN et C. CERRUTTI. - ISBN 0-8194-64260, volume 6341, Nimes, France, September 2006. URL: https://hal.science/hal-01644899,
+doi:10.1117/12.695280.
+[21] F. Amiot, M. Bornert, P. Doumalin, J. C. Dupré, M. Fazzini, J. J. Orteu, C. Poilâne, L. Robert,
+R. Rotinat, E. Toussaint, B. Wattrisse, and J. S. Wienin. Assessment of Digital Image Correlation Measurement Accuracy in the Ultimate Error Regime: Main Results of a Collaborative
+Benchmark. Strain, 49(6):483–496, 2013. URL: https://onlinelibrary.wiley.com/doi/abs/
+10.1111/str.12054, doi:10.1111/str.12054.
+[22] Michel Bornert, Pascal Doumalin, Jean-Christophe Dupré, Christophe Poilane, Laurent Robert,
+Evelyne Toussaint, and Bertrand Wattrisse. Shortcut in DIC error assessment induced by image
+interpolation used for subpixel shifting. Optics and Lasers in Engineering, 91:124–133, April 2017.
+URL: https://www.sciencedirect.com/science/article/pii/S0143816616304511, doi:10.
+1016/j.optlaseng.2016.11.014.
+[23] M. Bornert, P. Doumalin, J.-C. Dupré, C. Poilâne, L. Robert, E. Toussaint, and B. Wattrisse.
+Assessment of Digital Image Correlation Measurement Accuracy in the Ultimate Error Regime:
+Improved Models of Systematic and Random Errors. Experimental Mechanics, 58(1):33–48, January 2018. doi:10.1007/s11340-017-0328-5.
+
+26
+
+[24] P. L. Reu, B. Blaysat, E. Andó, K. Bhattacharya, C. Couture, V. Couty, D. Deb, S. S. Fayad,
+M. A. Iadicola, S. Jaminion, M. Klein, A. K. Landauer, P. Lava, M. Liu, L. K. Luan, S. N. Olufsen,
+J. Réthoré, E. Roubin, D. T. Seidl, T. Siebert, O. Stamati, E. Toussaint, D. Turner, C. S. R.
+Vemulapati, T. Weikert, J. F. Witz, O. Witzel, and J. Yang. DIC Challenge 2.0: Developing
+Images and Guidelines for Evaluating Accuracy and Resolution of 2D Analyses. Experimental
+Mechanics, 62(4):639–654, April 2022. doi:10.1007/s11340-021-00806-6.
+[25] L. Fletcher. Python scripts for: “Renderer-Converged Image-Based Measurement: Verification of
+Synthetic Image Formation for Uncertainty Quantification”, 2026. URL: https://github.com/
+Computer-Aided-Validation-Laboratory/rcc-2d.
+[26] Lloyd Fletcher, Joel Hirst, and Wiera Bielajewa. Riley: A computational framework for higherorder finite element image synthesis applied to digital image correlation uncertainty quantification,
+June 2026. URL: https://engrxiv.org/preprint/view/7300, doi:10.31224/7300.
+[27] L Fletcher, J. Hirst, W. Bielajewa, M. Sampson, and J. Panayis. Riley, 2026. URL: https:
+//github.com/Computer-Aided-Validation-Laboratory/riley-raster.
+[28] M. Grédiac, F. Sur, and B. Blaysat. The Grid Method for In-plane Displacement and Strain Measurement: A Review and Analysis. Strain, 52(3):205–243, 2016. URL: https://onlinelibrary.
+wiley.com/doi/abs/10.1111/str.12182, doi:10.1111/str.12182.
+[29] Joel Hirst, Lorna Sibson, Adel Tayeb, Ben Poole, Megan Sampson, Wiera Bielajewa, Michael
+Atkinson, Alex Marsh, Rory Spencer, Rob Hamill, Cory Hamelin, Allan Harte, and Lloyd
+Fletcher. PYVALE: A Fast, Scalable, Open-Source 2D Digital Image Correlation (DIC) Engine Capable of Handling Gigapixel Images, January 2026. arXiv:2601.12941 [eess.IV]. URL:
+http://arxiv.org/abs/2601.12941, doi:10.48550/arXiv.2601.12941.
+[30] L. Fletcher, J. Hirst, W. Bielajewa, and M. Sampson. pyvale, 2026. URL: https://github.com/
+Computer-Aided-Validation-Laboratory/pyvale.
+
+27
+
+

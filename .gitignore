@@ -26,6 +26,7 @@ examples/
 !src/pixint2d/examples/**/*.py
 out/
 
+.*/
 .venv/
 .antigravitycli/
 .vscode/
