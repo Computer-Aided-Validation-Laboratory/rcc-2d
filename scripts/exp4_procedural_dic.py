@@ -6,6 +6,7 @@ import argparse
 import json
 import subprocess
 import sys
+from importlib.metadata import version
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -16,14 +17,15 @@ from exp3params import (
     DIC_CORRELATION_THRESHOLD, DIC_SHAPE_FUNCTION, DIC_SUBSET_SIZE_PX, DIC_SUBSET_STEP_PX,
 )
 from exp4_procedural_render import LEVELS, OUTPUT_DIR as RENDERS, PATTERNS
-from modules.exp3_dic_data import load_result, save_result
+from modules.exp3_dic_data import load_result, read_pyvale_binary, save_arrays
 from modules.render_outputs import quantise_camera
 
 OUT = Path(__file__).resolve().parents[1] / "out"
 RESULTS = OUT / "exp4_procedural_dic"
 SMOKE = OUT / "exp4_procedural_smoke"
 BITS = 12
-THREADS = 8
+THREADS = 12
+PYVALE_VERSION = "2026.7.0"
 
 
 def correlate(directory: Path, frame: int, destination: Path) -> None:
@@ -38,18 +40,20 @@ def correlate(directory: Path, frame: int, destination: Path) -> None:
             Image.fromarray(quantise_camera(image, BITS)).save(path)
             pair.append(path)
         height, width = image.shape
-        result = calculate_2d(
+        calculate_2d(
             reference=pair[0], deformed=pair[1],
             roi_mask=np.ones((height, width), dtype=np.uint8), seed=[width // 2, height // 2],
             subset_size=DIC_SUBSET_SIZE_PX, subset_step=DIC_SUBSET_STEP_PX,
             shape_function=DIC_SHAPE_FUNCTION, correlation_criteria="ZNSSD",
             threshold=DIC_CORRELATION_THRESHOLD, max_displacement=8, method="MULTIWINDOW_RG",
-            num_threads=THREADS, layout="MATRIX", output_results=False,
-            output_below_threshold=True, print_level=0,
+            num_threads=THREADS, output_binary=True, output_basepath=Path(temp),
+            output_below_threshold=True, debug_level=0,
         )
-        if not np.any(result.converged & np.isfinite(result.u_px) & np.isfinite(result.v_px)):
+        binary, = Path(temp).glob("*.dic2d")
+        result = read_pyvale_binary(binary)
+        if not np.any(result["converged"] & np.isfinite(result["u_px"]) & np.isfinite(result["v_px"])):
             raise RuntimeError(f"No converged DIC subsets in {directory.name}, frame {frame}")
-        save_result(destination, result)
+        save_arrays(destination, **result)
 
 
 def run(output: Path, *, smoke: bool) -> None:
@@ -85,9 +89,12 @@ def run(output: Path, *, smoke: bool) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--smoke", action="store_true", help="Measure the 0.3 px pair at 8×8 for both patterns")
+    parser.add_argument("--smoke", action="store_true", help="Measure the 0.3 px pair at 8×8 for each pattern")
     parser.add_argument("--pair", nargs=3, help=argparse.SUPPRESS)
     args = parser.parse_args()
+    installed = version("pyvale")
+    if installed != PYVALE_VERSION:
+        parser.error(f"expected pyvale=={PYVALE_VERSION}, found {installed}")
     if args.pair:
         directory, frame, destination = args.pair
         correlate(Path(directory), int(frame), Path(destination))
