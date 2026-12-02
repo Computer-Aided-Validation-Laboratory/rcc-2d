@@ -1,4 +1,15 @@
-# Riley version for the paper
+# Software versions for the original paper
+
+| Stage | Version |
+| --- | --- |
+| Riley image rendering | `riley-raster==2026.7.1` |
+| Experiment 3 DIC | `pyvale==2026.7.0` |
+
+## PyVale DIC
+
+The original environment records **PyVale 2026.7.0** in its editable-install metadata under `.venv/lib/python3.13/site-packages/pyvale-2026.7.0.dist-info/`. The paper revision (`7e32482`, 17 August 2026) refers to a local PyVale checkout in [requirements.txt](requirements.txt#L44). The package version is the best-supported identification for the initial Experiment 3 DIC data. The exact checkout commit and the provenance of individual DIC output files remain unverified. [DIC runner](scripts/exp3_dic.py#L193)
+
+## Riley rendering
 
 **Use `riley-raster==2026.7.1` to regenerate the Riley images used by the paper and supplementary figures.** It is the newest PyPI release with the Python API these renderers use. [PyPI release](https://pypi.org/project/riley-raster/2026.7.1/)
 
